@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en" data-reduced-motion="false">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Guitar Teacher</title>
+  <meta name="description" content="Learn guitar from zero: step-by-step lessons, play-along songs, and a teacher that listens through your microphone and helps you fix mistakes.">
+  <meta name="theme-color" content="#14110f">
+  <meta name="color-scheme" content="dark">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Guitar Teacher">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/styles.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#view">Skip to content</a>
+  <div id="app" class="app-shell">
+    <header id="app-header" class="app-header"></header>
+    <nav id="app-nav" class="app-nav" aria-label="Main"></nav>
+    <main id="view" class="view" tabindex="-1">
+      <div class="boot">
+        <p class="boot-title">Guitar Teacher</p>
+        <p class="text-dim">Tuning up…</p>
+      </div>
+    </main>
+  </div>
+  <script>
+    // Watchdog: if the app has not started (the "Tuning up…" screen is still there) offer a way out.
+    // Usual causes: a download that broke half-way, or an offline copy that went wrong. Progress is kept
+    // in this browser's storage and is not touched by a repair.
+    (function () {
+      function stuck() {
+        var boot = document.querySelector('#view .boot');
+        if (!boot || boot.getAttribute('data-stuck')) return;
+        boot.setAttribute('data-stuck', 'true');
+        var note = document.createElement('p');
+        note.textContent = 'The app did not start. This can happen with a poor connection or right after an update. Your progress is safe.';
+        var reload = document.createElement('button');
+        reload.type = 'button';
+        reload.className = 'btn btn--primary';
+        reload.textContent = 'Reload';
+        reload.onclick = function () { location.reload(); };
+        var repair = document.createElement('button');
+        repair.type = 'button';
+        repair.className = 'btn btn--secondary';
+        repair.textContent = 'Repair and reload';
+        repair.setAttribute('data-action', 'repair');
+        repair.onclick = function () {
+          repair.disabled = true;
+          var jobs = [];
+          try {
+            if (navigator.serviceWorker) {
+              jobs.push(navigator.serviceWorker.getRegistrations().then(function (list) {
+                return Promise.all(list.map(function (r) { return r.unregister(); }));
+              }));
+            }
+            if (window.caches) {
+              jobs.push(caches.keys().then(function (names) {
+                return Promise.all(names.filter(function (n) { return n.indexOf('guitar-teacher-') === 0; }).map(function (n) { return caches.delete(n); }));
+              }));
+            }
+          } catch (e) { /* reload anyway */ }
+          var go = function () { location.reload(); };
+          Promise.all(jobs).then(go, go);
+        };
+        var row = document.createElement('p');
+        row.appendChild(reload);
+        row.appendChild(document.createTextNode(' '));
+        row.appendChild(repair);
+        boot.appendChild(note);
+        boot.appendChild(row);
+      }
+      setTimeout(stuck, 8000);
+      // A module that fails to load or link reports an error straight away: no need to wait.
+      window.addEventListener('error', function () { setTimeout(stuck, 1500); }, true);
+    })();
+  </script>
+  <noscript>
+    <div class="noscript">Guitar Teacher needs JavaScript to run. Please turn it on in your browser settings and reload.</div>
+  </noscript>
+</body>
+</html>
